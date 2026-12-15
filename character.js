@@ -204,9 +204,9 @@ let FUN_FACTS = [];
 const BUBBLE_CSS = `
 .hero-right{position:relative}
 .hero-character{cursor:pointer}
-.speech-bubble{position:absolute;bottom:calc(100% + 4px);left:50%;max-width:260px;padding:12px 16px;
+.speech-bubble{position:absolute;bottom:calc(100% + 4px);left:50%;width:max-content;max-width:300px;padding:14px 18px;
   background:#fff;color:var(--text);border:2px solid var(--purple);border-radius:16px;
-  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5;
+  font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.5;
   box-shadow:0 6px 20px rgba(0,0,0,.08);pointer-events:none;
   opacity:0;transform:translate(-50%,8px) scale(.95);transition:opacity .2s,transform .2s}
 .speech-bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -235,19 +235,30 @@ async function setupSpeechBubble() {
   let next = Math.floor(Math.random() * FUN_FACTS.length);
   let hideTimer;
 
-  let punchTimer;
+  let pendingReveal = null;
+  let moveStart = null;
 
-  function speak() {
+  // The punchline waits until the mouse moves a little after the click.
+  document.addEventListener("mousemove", (e) => {
+    if (!pendingReveal) return;
+    if (!moveStart) moveStart = [e.clientX, e.clientY];
+    if (Math.hypot(e.clientX - moveStart[0], e.clientY - moveStart[1]) > 15) pendingReveal();
+  });
+
+  function speak(e) {
     const fact = FUN_FACTS[next];
     next = (next + 1) % FUN_FACTS.length;
     clearTimeout(hideTimer);
-    clearTimeout(punchTimer);
     bubble.classList.add("show");
+    pendingReveal = null;
 
     if (Array.isArray(fact)) {
       const [question, punchline] = fact;
       bubble.textContent = question;
-      punchTimer = setTimeout(() => {
+      moveStart = e && e.clientX !== undefined ? [e.clientX, e.clientY] : null;
+      const reveal = () => {
+        if (pendingReveal !== reveal) return;
+        pendingReveal = null;
         bubble.innerHTML = "";
         const q = document.createElement("div");
         q.textContent = question;
@@ -255,15 +266,19 @@ async function setupSpeechBubble() {
         a.textContent = punchline;
         a.style.cssText = "display:block;margin-top:6px;color:var(--purple)";
         bubble.append(q, a);
-      }, 1400);
-      hideTimer = setTimeout(() => bubble.classList.remove("show"), 5500);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => bubble.classList.remove("show"), 4000);
+      };
+      pendingReveal = reveal;
+      // Fallback for keyboard and touch users, who don't move a mouse.
+      hideTimer = setTimeout(reveal, 5000);
     } else {
       bubble.textContent = fact;
       hideTimer = setTimeout(() => bubble.classList.remove("show"), 3500);
     }
   }
 
-  img.addEventListener("click", speak);
+  img.addEventListener("click", (e) => speak(e));
   img.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
