@@ -195,4 +195,79 @@ function setupMouseAnimation(character) {
 window.addEventListener("DOMContentLoaded", async () => {
   await loadSection("hero", "sections/hero.html");
   pickCharacter();
+  setupSpeechBubble();
 });
+// Clicking the character shows a speech bubble with a fun fact.
+// Jokes live in jokes.json: [question, punchline] pairs, or plain strings.
+let FUN_FACTS = [];
+
+const BUBBLE_CSS = `
+.hero-right{position:relative}
+.hero-character{cursor:pointer}
+.speech-bubble{position:absolute;bottom:calc(100% + 4px);left:50%;max-width:260px;padding:12px 16px;
+  background:#fff;color:var(--text);border:2px solid var(--purple);border-radius:16px;
+  font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.5;
+  box-shadow:0 6px 20px rgba(0,0,0,.08);pointer-events:none;
+  opacity:0;transform:translate(-50%,8px) scale(.95);transition:opacity .2s,transform .2s}
+.speech-bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.speech-bubble::after{content:"";position:absolute;bottom:-9px;left:50%;width:14px;height:14px;
+  background:#fff;border-right:2px solid var(--purple);border-bottom:2px solid var(--purple);
+  transform:translateX(-50%) rotate(45deg)}
+`;
+
+async function setupSpeechBubble() {
+  FUN_FACTS = await (await fetch("jokes.json")).json();
+  const img = document.getElementById("heroImage");
+  if (!img) return;
+
+  const style = document.createElement("style");
+  style.textContent = BUBBLE_CSS;
+  document.head.append(style);
+
+  const bubble = document.createElement("div");
+  bubble.className = "speech-bubble";
+  bubble.setAttribute("role", "status");
+  img.after(bubble);
+
+  img.setAttribute("tabindex", "0");
+  img.title = "Click me!";
+
+  let next = Math.floor(Math.random() * FUN_FACTS.length);
+  let hideTimer;
+
+  let punchTimer;
+
+  function speak() {
+    const fact = FUN_FACTS[next];
+    next = (next + 1) % FUN_FACTS.length;
+    clearTimeout(hideTimer);
+    clearTimeout(punchTimer);
+    bubble.classList.add("show");
+
+    if (Array.isArray(fact)) {
+      const [question, punchline] = fact;
+      bubble.textContent = question;
+      punchTimer = setTimeout(() => {
+        bubble.innerHTML = "";
+        const q = document.createElement("div");
+        q.textContent = question;
+        const a = document.createElement("strong");
+        a.textContent = punchline;
+        a.style.cssText = "display:block;margin-top:6px;color:var(--purple)";
+        bubble.append(q, a);
+      }, 1400);
+      hideTimer = setTimeout(() => bubble.classList.remove("show"), 5500);
+    } else {
+      bubble.textContent = fact;
+      hideTimer = setTimeout(() => bubble.classList.remove("show"), 3500);
+    }
+  }
+
+  img.addEventListener("click", speak);
+  img.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      speak();
+    }
+  });
+}
