@@ -10,17 +10,20 @@
         <div class="social-row">
             <a href="https://linkedin.com/in/raiya-jessani" target="_blank"><button class="social-btn" aria-label="LinkedIn"><i class="ti ti-brand-linkedin" aria-hidden="true"></i></button></a>
             <a href="https://github.com/RaiyaJessani" target="_blank"><button class="social-btn" aria-label="GitHub"><i class="ti ti-brand-github" aria-hidden="true"></i></button></a>
-            <button class="social-btn" aria-label="Email"><i class="ti ti-mail" aria-hidden="true"></i></button>
+            <a href="mailto:rijessan@uwaterloo.ca"><button class="social-btn" aria-label="Email"><i class="ti ti-mail" aria-hidden="true"></i></button></a>
         </div>
         </div>
-        <div class="contact-form">
+        <form class="contact-form" id="contactForm" novalidate>
         <div class="form-row">
-            <div class="form-group"><label class="form-label">Name</label><input class="form-input" type="text" placeholder="Jane Smith" /></div>
-            <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" placeholder="jane@example.com" /></div>
+            <div class="form-group"><label class="form-label" for="cf-name">Name</label><input class="form-input" id="cf-name" name="name" type="text" placeholder="Jane Smith" maxlength="100" required /></div>
+            <div class="form-group"><label class="form-label" for="cf-email">Email</label><input class="form-input" id="cf-email" name="email" type="email" placeholder="jane@example.com" maxlength="200" required /></div>
         </div>
-        <div class="form-group"><label class="form-label">Subject</label><input class="form-input" type="text" placeholder="Let's work together" /></div>
-        <div class="form-group"><label class="form-label">Message</label><textarea class="form-textarea" placeholder="Tell me about the role or project..."></textarea></div>
-        <button class="btn-primary" style="align-self:flex-start">Send message →</button>
-        </div>
+        <div class="form-group"><label class="form-label" for="cf-subject">Subject</label><input class="form-input" id="cf-subject" name="subject" type="text" placeholder="Let's work together" maxlength="200" /></div>
+        <div class="form-group"><label class="form-label" for="cf-message">Message</label><textarea class="form-textarea" id="cf-message" name="message" placeholder="Tell me about the role or project..." maxlength="5000" required></textarea></div>
+        <!-- Honeypot: hidden from people, bots fill it in. -->
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px" />
+        <button type="submit" class="btn-primary" style="align-self:flex-start">Send message →</button>
+        <p class="form-status" id="contactStatus" role="status" aria-live="polite"></p>
+        </form>
     </div>
 </section>
