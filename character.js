@@ -34,6 +34,89 @@ function pickCharacter() {
     isMouseAnimActive = false;
     img.src = `assets/${currentCharacter.name}/ezgif-frame-001.png`;
   }
+
+  // The laptop character "types" the hero text.
+  if (currentCharacter.name === "character4") {
+    typeHeroText();
+  }
+}
+
+// Untyped characters stay in the layout but invisible, so nothing shifts while typing.
+function typeHeroText() {
+  const root = document.querySelector("#hero .hero-left");
+  if (!root) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // Each direct child (greeting, name, title, tags, buttons) is one group;
+  // the text pieces inside a group type at the same time.
+  const groups = [...root.children]
+    .map((el) => textNodesIn(el).map(splitForTyping))
+    .filter((parts) => parts.length);
+
+  const MS_PER_CHAR = 45; // average; each letter varies by ±15 ms
+  const PAUSE_BETWEEN_GROUPS = 250;
+  let g = 0;
+  let i = 0;
+
+  // Put the caret on the empty line first, so letter 1 is typed like the others.
+  function startGroup() {
+    groups[g].forEach((part) => part.typed.classList.add("tw-caret"));
+    setTimeout(frame, PAUSE_BETWEEN_GROUPS);
+  }
+
+  // One letter per step, never skipping, so every letter visibly appears.
+  function frame() {
+    const parts = groups[g];
+    i++;
+    parts.forEach((part) => {
+      part.typed.textContent = part.text.slice(0, i);
+      part.rest.textContent = part.text.slice(i);
+    });
+
+    const longest = Math.max(...parts.map((part) => part.text.length));
+    if (i < longest) {
+      setTimeout(frame, MS_PER_CHAR - 15 + Math.random() * 30);
+      return;
+    }
+
+    // Group done: drop its carets, but keep one blinking after the very end.
+    const isLast = g === groups.length - 1;
+    root.querySelectorAll(".tw-caret").forEach((c, n, all) => {
+      if (!(isLast && n === all.length - 1)) c.classList.remove("tw-caret");
+    });
+    if (isLast) return;
+    g++;
+    i = 0;
+    setTimeout(startGroup, MS_PER_CHAR);
+  }
+
+  setTimeout(startGroup, 200);
+}
+
+function textNodesIn(el) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) =>
+      n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+}
+
+// Replace a text node with [typed][rest (invisible)]; surrounding whitespace stays plain.
+function splitForTyping(node) {
+  const [, lead, text, trail] = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  node.before(lead);
+  node.after(trail);
+  const typed = document.createElement("span");
+  const rest = document.createElement("span");
+  rest.className = "tw-rest";
+  rest.textContent = text;
+  const wrap = document.createElement("span");
+  wrap.className = "tw";
+  wrap.append(typed, rest);
+  node.replaceWith(wrap);
+  return { text, typed, rest };
 }
 
 function getFrame(character, index) {
