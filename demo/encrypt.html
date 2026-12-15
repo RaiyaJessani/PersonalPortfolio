@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hybrid AES + RSA Encryption — Live Demo · Raiya Jessani</title>
+  <meta name="description" content="Encrypt and decrypt a file in your browser with a hybrid AES-256-GCM + RSA-OAEP scheme. Nothing leaves your device.">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .demo{max-width:860px;margin:0 auto;padding:48px 24px 80px;font-family:'DM Sans',sans-serif;color:var(--text)}
+    .demo-back{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--purple);text-decoration:none}
+    .demo-kicker{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--purple);letter-spacing:.15em;text-transform:uppercase;margin:28px 0 10px}
+    .demo h1{font-family:'Playfair Display',serif;font-size:clamp(30px,4.5vw,46px);line-height:1.1;color:var(--text);margin-bottom:14px}
+    .demo-lede{color:var(--text-muted);font-size:15px;line-height:1.7;margin-bottom:12px}
+    .demo-privacy{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-muted);background:var(--bg2);border:1px solid var(--border);padding:10px 14px;margin:18px 0 32px}
+    .step{border:1px solid var(--border);background:var(--card);padding:24px;margin-bottom:16px}
+    .step.locked{opacity:.45;pointer-events:none}
+    .step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+    .step-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--purple-dim)}
+    .step-title{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:var(--text)}
+    .step p{color:var(--text-muted);font-size:13px;line-height:1.65;margin-bottom:14px}
+    .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .demo button{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:11px 20px;cursor:pointer;border:1px solid var(--purple);font-weight:600}
+    .demo .go{background:var(--purple);color:#fff}
+    .demo .ghost{background:transparent;color:var(--purple)}
+    .demo button:disabled{opacity:.4;cursor:not-allowed}
+    .drop{display:block;border:1.5px dashed var(--purple-dim);background:var(--bg2);padding:22px;text-align:center;font-size:13px;color:var(--text-muted);cursor:pointer;margin-bottom:14px}
+    .drop.over{background:var(--bg3)}
+    .drop strong{color:var(--purple)}
+    .kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;margin-top:14px}
+    .kv dt{color:var(--text-muted)}
+    .kv dd{color:var(--text);word-break:break-all}
+    .hex{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;color:var(--purple);background:#1a1625;color:#c9b8ff;padding:14px;margin-top:14px;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow:auto}
+    .verdict{font-family:'JetBrains Mono',monospace;font-size:13px;padding:12px 14px;margin-top:14px;border:1px solid}
+    .verdict.ok{color:#137a3a;background:#eefaf2;border-color:#bfe8cc}
+    .verdict.bad{color:#b42318;background:#fef1f0;border-color:#f5c6c2}
+    .how{margin-top:36px}
+    .how h2{font-family:'Playfair Display',serif;font-size:24px;margin-bottom:12px;color:var(--text)}
+    .how ol{color:var(--text-muted);font-size:13px;line-height:1.8;padding-left:20px}
+    .how code{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--purple)}
+  </style>
+</head>
+<body>
+<main class="demo">
+  <a class="demo-back" href="../index.html#projects">← Back to projects</a>
+
+  <div class="demo-kicker">Project 002 · Live demo</div>
+  <h1>Hybrid AES + RSA file encryption</h1>
+  <p class="demo-lede">
+    My original tool is a Python CLI. This is the same hybrid scheme rebuilt with the browser's Web Crypto API:
+    a fresh AES key encrypts the file, RSA protects the AES key, and decryption is checked bit-for-bit against the original.
+  </p>
+  <div class="demo-privacy">🔒 Everything runs in your browser. Your file and keys never leave this device.</div>
+
+  <section class="step" id="step1">
+    <div class="step-head"><span class="step-num">01</span><span class="step-title">Generate an RSA key pair</span></div>
+    <p>A 2048-bit RSA-OAEP key pair (SHA-256). The public key locks the AES key; only the private key can unlock it.</p>
+    <div class="row"><button class="go" id="genBtn">Generate keys</button></div>
+    <dl class="kv" id="keyInfo" hidden></dl>
+  </section>
+
+  <section class="step locked" id="step2">
+    <div class="step-head"><span class="step-num">02</span><span class="step-title">Encrypt a file</span></div>
+    <p>Each run makes a brand-new AES-256-GCM key and a random 96-bit IV. GCM also adds an authentication tag, so any tampering is detected.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="fileInput" hidden>
+      <span id="dropText"><strong>Choose a file</strong> or drop it here (up to 50 MB)</span>
+    </label>
+    <div class="row">
+      <button class="ghost" id="sampleBtn">Use a sample message</button>
+      <button class="go" id="encBtn" disabled>Encrypt</button>
+      <button class="ghost" id="dlEncBtn" disabled>Download .enc</button>
+    </div>
+    <dl class="kv" id="encInfo" hidden></dl>
+    <div class="hex" id="hex" hidden></div>
+  </section>
+
+  <section class="step locked" id="step3">
+    <div class="step-head"><span class="step-num">03</span><span class="step-title">Decrypt and verify</span></div>
+    <p>Unwrap the AES key with the private key, decrypt, then compare SHA-256 hashes of the original and the result. Try tampering first: flipping one bit makes decryption fail.</p>
+    <div class="row">
+      <button class="go" id="decBtn">Decrypt</button>
+      <button class="ghost" id="tamperBtn">Flip one bit</button>
+      <button class="ghost" id="dlDecBtn" disabled>Download decrypted</button>
+    </div>
+    <div class="verdict" id="verdict" hidden></div>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><code>RSA-OAEP</code> 2048-bit key pair is generated once.</li>
+      <li>For each file, a fresh <code>AES-256-GCM</code> key and a random 12-byte IV are created.</li>
+      <li>The file is encrypted with AES; the AES key is wrapped (encrypted) with the RSA public key.</li>
+      <li>The bundle is <code>magic | wrapped-key length | wrapped key | IV | ciphertext + tag</code>.</li>
+      <li>Decryption reverses it, and SHA-256 of input and output must match exactly.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(() => {
+  const MAX_BYTES = 50 * 1024 * 1024;
+  const MAGIC = new TextEncoder().encode("RJENC1");
+  const subtle = crypto.subtle;
+  const $ = (id) => document.getElementById(id);
+
+  let keyPair = null;
+  let plain = null;      // { name, bytes }
+  let bundle = null;     // Uint8Array
+  let decrypted = null;  // Uint8Array
+
+  const hex = (buf, max = Infinity) =>
+    [...new Uint8Array(buf).slice(0, max)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+  const sha256 = async (buf) => hex(await subtle.digest("SHA-256", buf)).replace(/ /g, "");
+  const size = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`;
+  const unlock = (id) => $(id).classList.remove("locked");
+  const showKV = (el, rows) => {
+    el.innerHTML = "";
+    for (const [k, v] of rows) {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      el.append(dt, dd);
+    }
+    el.hidden = false;
+  };
+  const verdict = (ok, text) => {
+    const v = $("verdict");
+    v.className = "verdict " + (ok ? "ok" : "bad");
+    v.textContent = text;
+    v.hidden = false;
+  };
+  const download = (bytes, name) => {
+    const url = URL.createObjectURL(new Blob([bytes]));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  $("genBtn").onclick = async () => {
+    $("genBtn").disabled = true;
+    $("genBtn").textContent = "Generating…";
+    const t0 = performance.now();
+    keyPair = await subtle.generateKey(
+      { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+      true, ["wrapKey", "unwrapKey"]
+    );
+    const spki = await subtle.exportKey("spki", keyPair.publicKey);
+    const fp = (await sha256(spki)).slice(0, 32).match(/.{4}/g).join(":");
+    showKV($("keyInfo"), [
+      ["algorithm", "RSA-OAEP · 2048-bit · SHA-256"],
+      ["public key", `${spki.byteLength} bytes (SPKI)`],
+      ["fingerprint", fp],
+      ["generated in", `${Math.round(performance.now() - t0)} ms`],
+    ]);
+    $("genBtn").textContent = "Regenerate keys";
+    $("genBtn").disabled = false;
+    unlock("step2");
+    bundle = null; decrypted = null;
+    $("step3").classList.add("locked");
+    $("dlEncBtn").disabled = true;
+    $("verdict").hidden = true;
+  };
+
+  const setFile = (name, bytes) => {
+    if (bytes.byteLength > MAX_BYTES) { $("dropText").textContent = "That file is over 50 MB. Try a smaller one."; return; }
+    plain = { name, bytes: new Uint8Array(bytes) };
+    $("dropText").innerHTML = "";
+    const s = document.createElement("strong"); s.textContent = name;
+    $("dropText").append(s, ` · ${size(bytes.byteLength)}`);
+    $("encBtn").disabled = false;
+  };
+
+  $("fileInput").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (f) setFile(f.name, await f.arrayBuffer());
+  };
+  const drop = $("drop");
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = async (e) => {
+    e.preventDefault(); drop.classList.remove("over");
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f.name, await f.arrayBuffer());
+  };
+  $("sampleBtn").onclick = () =>
+    setFile("hello.txt", new TextEncoder().encode("Hi! You just encrypted this with AES-256-GCM, and wrapped the key with RSA-OAEP. — Raiya\n"));
+
+  $("encBtn").onclick = async () => {
+    const t0 = performance.now();
+    const aesKey = await subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plain.bytes));
+    const wrapped = new Uint8Array(await subtle.wrapKey("raw", aesKey, keyPair.publicKey, { name: "RSA-OAEP" }));
+
+    bundle = new Uint8Array(MAGIC.length + 2 + wrapped.length + iv.length + ct.length);
+    let o = 0;
+    bundle.set(MAGIC, o); o += MAGIC.length;
+    new DataView(bundle.buffer).setUint16(o, wrapped.length); o += 2;
+    bundle.set(wrapped, o); o += wrapped.length;
+    bundle.set(iv, o); o += iv.length;
+    bundle.set(ct, o);
+
+    showKV($("encInfo"), [
+      ["original", `${plain.name} · ${size(plain.bytes.length)}`],
+      ["AES key", "256-bit, fresh for this file"],
+      ["IV", hex(iv)],
+      ["wrapped key", `${wrapped.length} bytes`],
+      ["bundle", `${size(bundle.length)} (incl. 16-byte GCM tag)`],
+      ["took", `${Math.round(performance.now() - t0)} ms`],
+    ]);
+    $("hex").textContent = hex(bundle, 384) + (bundle.length > 384 ? " …" : "");
+    $("hex").hidden = false;
+    $("dlEncBtn").disabled = false;
+    $("dlDecBtn").disabled = true;
+    $("verdict").hidden = true;
+    decrypted = null;
+    unlock("step3");
+  };
+
+  $("dlEncBtn").onclick = () => download(bundle, plain.name + ".enc");
+
+  $("tamperBtn").onclick = () => {
+    const ctStart = MAGIC.length + 2 + new DataView(bundle.buffer).getUint16(MAGIC.length) + 12;
+    const pos = ctStart + Math.floor(Math.random() * (bundle.length - ctStart));
+    bundle[pos] ^= 1 << Math.floor(Math.random() * 8);
+    $("hex").textContent = hex(bundle, 384) + (bundle.length > 384 ? " …" : "");
+    verdict(false, "⚠ One bit of the ciphertext was flipped. Try decrypting now.");
+  };
+
+  $("decBtn").onclick = async () => {
+    try {
+      const view = new DataView(bundle.buffer);
+      let o = MAGIC.length;
+      const wlen = view.getUint16(o); o += 2;
+      const wrapped = bundle.slice(o, o + wlen); o += wlen;
+      const iv = bundle.slice(o, o + 12); o += 12;
+      const ct = bundle.slice(o);
+      const aesKey = await subtle.unwrapKey("raw", wrapped, keyPair.privateKey, { name: "RSA-OAEP" },
+        { name: "AES-GCM" }, false, ["decrypt"]);
+      decrypted = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ct));
+      const [a, b] = await Promise.all([sha256(plain.bytes), sha256(decrypted)]);
+      const ok = a === b && decrypted.length === plain.bytes.length;
+      verdict(ok, ok
+        ? `✓ Bit-for-bit match. SHA-256 ${a.slice(0, 16)}… on both sides (${size(decrypted.length)}).`
+        : "✗ Decrypted output differs from the original.");
+      $("dlDecBtn").disabled = !ok;
+    } catch {
+      decrypted = null;
+      $("dlDecBtn").disabled = true;
+      verdict(false, "✗ Decryption refused: the GCM authentication tag didn't match, so the data was tampered with. Encrypt again to reset.");
+    }
+  };
+
+  $("dlDecBtn").onclick = () => download(decrypted, plain.name);
+})();
+</script>
+</body>
+</html>
