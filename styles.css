@@ -219,3 +219,7 @@ footer{border-top:1px solid var(--border);padding:24px 40px;display:flex;justify
   opacity: 0.7;
   text-decoration: underline;
 }
+/* TYPING ANIMATION (laptop character) */
+.tw-rest{visibility:hidden}
+.tw-caret{display:inline-block;width:2px;height:1em;margin-right:-2px;vertical-align:-0.1em;background:var(--purple);animation:tw-blink 1s steps(1) infinite}
+@keyframes tw-blink{50%{opacity:0}}
