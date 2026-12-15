@@ -26,12 +26,19 @@
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="styles.css">
+  <!-- Set the theme before paint so the page never flashes the wrong colours. -->
+  <script>
+    const saved = localStorage.getItem("theme");
+    document.documentElement.dataset.theme = saved === "light" || saved === "hacker" ? saved :
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "hacker" : "light");
+  </script>
 </head>
 <body>
 
 <div id="site">
   <nav>
     <span class="nav-logo">raiya.jessani</span>
+    <div class="nav-right">
     <ul class="nav-links">
       <li><a onclick="sc('about')">About</a></li>
       <li><a href="blog/index.html">Blog</a></li>
@@ -39,6 +46,8 @@
       <li><a onclick="sc('projects')">Projects</a></li>
       <li><a onclick="sc('contact')">Contact</a></li>
     </ul>
+    <button class="theme-toggle" id="themeToggle" type="button"></button>
+    </div>
   </nav>
 
   <div id="hero"></div>
@@ -57,6 +66,7 @@
 </div>
 <script src="script.js" defer></script>
 <script src="character.js" defer></script>
+<script src="theme.js" defer></script>
 <script src="secret.js" defer></script>
 </body>
 </html>
