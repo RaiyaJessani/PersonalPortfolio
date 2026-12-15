@@ -257,3 +257,24 @@ img{max-width:100%}
 }
 .project-demo{display:inline-block;margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--purple);text-decoration:none;font-weight:600}
 .project-demo:hover{text-decoration:underline}
+
+/* THEMES: light (default) and hacker purple. Set by data-theme on <html>. */
+html{background:var(--bg)}
+[data-theme="hacker"]{--bg:#07040d;--bg2:#0d0817;--bg3:#160d26;--purple:#b388ff;--purple-dim:#d1b8ff;--purple-light:#1d1030;--text:#e6d9ff;--text-muted:#9a85c4;--border:#2d1b4d;--card:#0c0715}
+[data-theme="hacker"] nav{background:rgba(7,4,13,.9)}
+[data-theme="hacker"] #site{font-family:'JetBrains Mono',monospace}
+[data-theme="hacker"] .section-title,[data-theme="hacker"] .hero-name{font-family:'JetBrains Mono',monospace;text-shadow:0 0 12px rgba(179,136,255,.55)}
+[data-theme="hacker"] .section-label,[data-theme="hacker"] .nav-logo{text-shadow:0 0 8px rgba(179,136,255,.7)}
+[data-theme="hacker"] .btn-primary{box-shadow:0 0 16px rgba(179,136,255,.45);color:#07040d}
+/* Faint CRT scanlines over the whole page; ignores clicks. */
+[data-theme="hacker"] #site::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(0deg,rgba(179,136,255,.035) 0 1px,transparent 1px 3px)}
+.theme-toggle{background:none;border:1px solid var(--border);color:var(--text-muted);width:32px;height:32px;cursor:pointer;font-size:16px;display:inline-flex;align-items:center;justify-content:center;transition:color .2s,border-color .2s}
+.theme-toggle:hover{color:var(--purple);border-color:var(--purple)}
+.nav-right{display:flex;align-items:center;gap:20px}
+/* Characters 2–4 have solid backgrounds, so frame them on dark themes. */
+[data-theme="hacker"] .hero-character:not([src*="character1"]){border-radius:20px;border:1px solid var(--border)}
+[data-theme="hacker"] .hero-character:not([src*="character1"]){box-shadow:0 0 28px rgba(179,136,255,.35)}
+[data-theme="hacker"] .hero-title{font-family:'JetBrains Mono',monospace;font-style:normal;font-size:clamp(16px,2.2vw,24px)}
+/* Speech bubble is white by default; give it a dark fill so hacker-theme text stays readable. */
+[data-theme="hacker"] .speech-bubble,[data-theme="hacker"] .speech-bubble::after{background:var(--bg2)}
+[data-theme="hacker"] .speech-bubble{color:var(--text);box-shadow:0 0 18px rgba(179,136,255,.35)}
