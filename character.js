@@ -47,63 +47,76 @@ function typeHeroText() {
   if (!root) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  // Collect the visible text nodes in document order.
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+  // Each direct child (greeting, name, title, tags, buttons) is one group;
+  // the text pieces inside a group type at the same time.
+  const groups = [...root.children]
+    .map((el) => textNodesIn(el).map(splitForTyping))
+    .filter((parts) => parts.length);
+
+  const MS_PER_CHAR = 45; // average; each letter varies by ±15 ms
+  const PAUSE_BETWEEN_GROUPS = 250;
+  let g = 0;
+  let i = 0;
+
+  // Put the caret on the empty line first, so letter 1 is typed like the others.
+  function startGroup() {
+    groups[g].forEach((part) => part.typed.classList.add("tw-caret"));
+    setTimeout(frame, PAUSE_BETWEEN_GROUPS);
+  }
+
+  // One letter per step, never skipping, so every letter visibly appears.
+  function frame() {
+    const parts = groups[g];
+    i++;
+    parts.forEach((part) => {
+      part.typed.textContent = part.text.slice(0, i);
+      part.rest.textContent = part.text.slice(i);
+    });
+
+    const longest = Math.max(...parts.map((part) => part.text.length));
+    if (i < longest) {
+      setTimeout(frame, MS_PER_CHAR - 15 + Math.random() * 30);
+      return;
+    }
+
+    // Group done: drop its carets, but keep one blinking after the very end.
+    const isLast = g === groups.length - 1;
+    root.querySelectorAll(".tw-caret").forEach((c, n, all) => {
+      if (!(isLast && n === all.length - 1)) c.classList.remove("tw-caret");
+    });
+    if (isLast) return;
+    g++;
+    i = 0;
+    setTimeout(startGroup, MS_PER_CHAR);
+  }
+
+  setTimeout(startGroup, 200);
+}
+
+function textNodesIn(el) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) =>
       n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+}
 
-  // Swap each text node for: [typed][caret slot][rest (invisible)].
-  const parts = nodes.map((node) => {
-    // Only type the visible part; surrounding whitespace stays as plain text.
-    const [, lead, text, trail] = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    node.before(lead);
-    node.after(trail);
-    const typed = document.createElement("span");
-    const rest = document.createElement("span");
-    rest.className = "tw-rest";
-    rest.textContent = text;
-    const wrap = document.createElement("span");
-    wrap.className = "tw";
-    wrap.append(typed, rest);
-    node.replaceWith(wrap);
-    return { text, typed, rest };
-  });
-
-  const caret = document.createElement("span");
-  caret.className = "tw-caret";
-  caret.setAttribute("aria-hidden", "true");
-
-  let p = 0;
-  let i = 0;
-
-  function tick() {
-    const part = parts[p];
-    if (!part) {
-      // Finished: leave the caret blinking at the end of the last line.
-      return;
-    }
-    if (i === 0) part.typed.after(caret);
-
-    i++;
-    part.typed.textContent = part.text.slice(0, i);
-    part.rest.textContent = part.text.slice(i);
-
-    if (i >= part.text.length) {
-      p++;
-      i = 0;
-      // Short pause between lines; longer one after big headings.
-      const pause = part.text.length > 12 ? 280 : 120;
-      setTimeout(tick, pause);
-    } else {
-      // Slight jitter so it feels like real typing.
-      setTimeout(tick, 22 + Math.random() * 30);
-    }
-  }
-
-  setTimeout(tick, 300);
+// Replace a text node with [typed][rest (invisible)]; surrounding whitespace stays plain.
+function splitForTyping(node) {
+  const [, lead, text, trail] = node.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  node.before(lead);
+  node.after(trail);
+  const typed = document.createElement("span");
+  const rest = document.createElement("span");
+  rest.className = "tw-rest";
+  rest.textContent = text;
+  const wrap = document.createElement("span");
+  wrap.className = "tw";
+  wrap.append(typed, rest);
+  node.replaceWith(wrap);
+  return { text, typed, rest };
 }
 
 function getFrame(character, index) {
