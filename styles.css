@@ -224,3 +224,9 @@ footer{border-top:1px solid var(--border);padding:24px 40px;display:flex;justify
 /* Caret is a pseudo-element border so it adds no line-break point inside words. */
 .tw-caret::after{content:"";border-right:2px solid var(--purple);margin-right:-2px;animation:tw-blink 1s steps(1) infinite}
 @keyframes tw-blink{50%{opacity:0}}
+
+/* CONTACT FORM STATUS */
+.form-status{font-family:'JetBrains Mono',monospace;font-size:12px;min-height:1.2em;margin-top:4px;color:var(--text-muted)}
+.form-status[data-state="ok"]{color:var(--purple)}
+.form-status[data-state="error"]{color:#c0392b}
+.contact-form button:disabled{opacity:.6;cursor:wait}
