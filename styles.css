@@ -255,3 +255,5 @@ img{max-width:100%}
   .contact-info,.contact-form{padding:24px 20px}
   footer{flex-direction:column;gap:6px;padding:20px;text-align:center}
 }
+.project-demo{display:inline-block;margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--purple);text-decoration:none;font-weight:600}
+.project-demo:hover{text-decoration:underline}
